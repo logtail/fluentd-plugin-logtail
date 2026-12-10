@@ -17,6 +17,8 @@ module Fluent
     config_param :source_token, :string, secret: true
     config_param :ip, :string, default: nil
     config_param :ingesting_host, :string, default: "in.logs.betterstack.com"
+    # Set to false only when the ingesting host's TLS certificate can't be verified, e.g. behind a proxy that intercepts TLS.
+    config_param :verify_ssl, :bool, default: true
 
     def configure(conf)
       @source_token = conf["source_token"]
@@ -94,8 +96,7 @@ module Fluent
       def build_http_client
         http = Net::HTTP.new(@ingesting_host, PORT)
         http.use_ssl = true
-        # Verification on Windows fails despite having a valid certificate.
-        http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+        http.verify_mode = @verify_ssl ? OpenSSL::SSL::VERIFY_PEER : OpenSSL::SSL::VERIFY_NONE
         http.read_timeout = 30
         http.ssl_timeout = 10
         http.open_timeout = 10
