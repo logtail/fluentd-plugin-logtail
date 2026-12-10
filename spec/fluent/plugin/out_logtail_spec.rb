@@ -50,6 +50,21 @@ describe Fluent::LogtailOutput do
     Fluent::Test.setup
   end
 
+  describe "TLS certificate verification" do
+    def verify_mode(extra_config = "")
+      Fluent::Test::BufferedOutputTestDriver.new(Fluent::LogtailOutput, "test")
+        .configure(config + extra_config).instance.send(:build_http_client).verify_mode
+    end
+
+    it "verifies the certificate by default" do
+      expect(verify_mode).to eq(OpenSSL::SSL::VERIFY_PEER)
+    end
+
+    it "doesn't verify the certificate with verify_ssl false" do
+      expect(verify_mode("verify_ssl false\n")).to eq(OpenSSL::SSL::VERIFY_NONE)
+    end
+  end
+
   describe "#write" do
     it "should send a chunked request to the Logtail API using default host" do
       stub = stub_request(:post, "https://in.logs.betterstack.com/").
